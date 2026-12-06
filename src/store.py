@@ -51,6 +51,8 @@ def default_settings():
         "mode": "simple",
         "output": "",
         "gains": [0.0] * 15,
+        "enabled": True,
+        "auto_preamp": True,
     }
 
 
@@ -91,6 +93,8 @@ class Store:
             "gains": valid_gains,
             "output": valid_output,
             "mode": valid_mode,
+            "enabled": valid_flag,
+            "auto_preamp": valid_flag,
         }
         for key, validate in validators.items():
             if key not in saved:
@@ -137,6 +141,12 @@ class Store:
 def valid_output(value):
     if not isinstance(value, str):
         raise ValueError("Output must be text")
+    return value
+
+
+def valid_flag(value):
+    if not isinstance(value, bool):
+        raise ValueError("Must be true or false")
     return value
 
 

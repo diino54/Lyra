@@ -1,6 +1,7 @@
 """One unprivileged PipeWire LADSPA sink, updated without rebuilding."""
 
 import json
+import math
 import queue
 import subprocess
 import threading
@@ -41,12 +42,39 @@ def physical_outputs(sinks):
     ]
 
 
+# mbeq accepts -70..+30 dB per band; anything outside is a programming error.
+PLUGIN_RANGE = (-70.0, 30.0)
+
+
+def preamp_db(gains, auto_preamp=True):
+    """Attenuation that leaves 0 dB of headroom above the largest boost."""
+    return 0.0 - max(0.0, *valid_gains(gains)) if auto_preamp else 0.0
+
+
+def effective_gains(gains, enabled=True, auto_preamp=True):
+    """Band gains sent to the plugin: flat when bypassed, else curve + preamp.
+
+    mbeq interpolates between bands, so shifting every band by the same amount
+    is a flat level change: a preamp without a second plugin.
+    """
+    gains = valid_gains(gains)
+    if not enabled:
+        return [0.0] * len(gains)
+    offset = preamp_db(gains, auto_preamp)
+    return [round(gain + offset, 3) for gain in gains]
+
+
 def live_properties(gains):
+    low, high = PLUGIN_RANGE
+    if len(gains) != len(PORTS) or not all(
+        math.isfinite(gain) and low <= gain <= high for gain in gains
+    ):
+        raise ValueError("Equalizer gains are outside the plugin range")
     return (
         "{ params = [ "
         + " ".join(
             f"{json.dumps(port)} {gain:.3f}"
-            for port, gain in zip(PORTS, valid_gains(gains), strict=True)
+            for port, gain in zip(PORTS, gains, strict=True)
         )
         + " ] }"
     )
@@ -152,9 +180,9 @@ class AudioSession:
                 return
             raise
 
-    def configure(self, output, gains, enabled):
+    def configure(self, output, gains, enabled=True, auto_preamp=True):
         self._check_backend()
-        gains = valid_gains(gains) if enabled else [0.0] * 15
+        gains = effective_gains(gains, enabled, auto_preamp)
         self.active = False
         existing = self.modules()
         sinks = self._sinks()
@@ -283,11 +311,11 @@ class AudioEngine(QObject):
         )
         self._thread.start()
 
-    def configure(self, output, gains, enabled):
+    def configure(self, output, gains, enabled=True, auto_preamp=True):
         with self._lock:
             if self._closing:
                 return
-            self._desired = (output, list(gains), bool(enabled))
+            self._desired = (output, list(gains), bool(enabled), bool(auto_preamp))
         self._enqueue("apply")
 
     def _enqueue(self, action):

@@ -23,7 +23,8 @@ def apply_appearance(window):
     window.setProperty('eqCurve', '#dddddd')
     window.setObjectName('LyraWindow')
     assets = Path(__file__).resolve().parent.parent / 'assets'
-    stylesheet = QSS.replace('@CHEVRON@', (assets / 'chevron-down.svg').as_posix())
+    stylesheet = (QSS.replace('@CHEVRON@', (assets / 'chevron-down.svg').as_posix())
+                  .replace('@CHECK@', (assets / 'check.svg').as_posix()))
     window.setStyleSheet(stylesheet)
 
 
@@ -88,6 +89,16 @@ QSS += """
     QLabel#connectionStatus[state="active"] { color: #7946c4; }
     QLabel#toneHint, QLabel#curveHint { color: #999999; font-size: 12px; }
     QLabel#toneName { color: #dddddd; font-size: 13px; }
+    QLabel#preampValue { color: #aaaaaa; font-size: 12px; }
+    QLabel#preampValue:disabled { color: #666666; }
+    QCheckBox { spacing: 8px; color: #dddddd; background: transparent; }
+    QCheckBox:disabled { color: #777777; }
+    QCheckBox::indicator { width: 16px; height: 16px; border-radius: 4px;
+        border: 1px solid #484848; background: #111111; }
+    QCheckBox::indicator:hover { border-color: #686868; background: #181818; }
+    QCheckBox::indicator:checked { background: #7946c4; border-color: #925fdd; image: url(@CHECK@); }
+    QCheckBox::indicator:checked:hover { background: #8956d4; border-color: #a477e8; }
+    QCheckBox::indicator:disabled { background: #202020; border-color: #333333; }
     QScrollBar:horizontal { background: transparent; height: 8px; }
     QScrollBar::handle:horizontal { background: #444444; min-width: 24px; }
     QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }

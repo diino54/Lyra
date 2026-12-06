@@ -40,6 +40,7 @@ class EqualizerCurve(QWidget):
         self.editable = True
         self.active_band = None
         self.dragging = False
+        self.muted = False
         self.setMinimumSize(160, 150)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setMouseTracking(True)
@@ -65,6 +66,11 @@ class EqualizerCurve(QWidget):
         self.bands = [dict(band) for band in bands]
         if self.active_band is not None and self.active_band >= len(self.bands):
             self.active_band = None
+        self.update()
+
+    def set_muted(self, muted):
+        """Dim the curve while the equalizer is bypassed."""
+        self.muted = muted
         self.update()
 
     def set_editable(self, editable):
@@ -185,8 +191,10 @@ class EqualizerCurve(QWidget):
             middle = (left.x() + right.x()) / 2
             path.cubicTo(QPointF(middle, left.y()), QPointF(middle, right.y()), right)
         color = QColor(self.window().property("eqCurve") or palette.color(QPalette.ColorRole.Highlight))
+        if self.muted:
+            color.setAlpha(90)
         shade = QColor(color)
-        shade.setAlpha(24)
+        shade.setAlpha(10 if self.muted else 24)
         fill = QPainterPath(path)
         fill.lineTo(QPointF(points[-1].x(), self.gain_y(0)))
         fill.lineTo(QPointF(points[0].x(), self.gain_y(0)))
