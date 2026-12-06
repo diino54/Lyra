@@ -36,7 +36,7 @@ def physical_outputs(sinks):
     return [
         sink
         for sink in sinks
-        if not sink.get("name", "").startswith(("Lyra_", "Arctis_"))
+        if not sink.get("name", "").startswith("Lyra_")
         and sink.get("properties", {}).get("device.class") != "filter"
     ]
 

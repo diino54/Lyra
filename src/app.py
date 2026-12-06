@@ -1,4 +1,9 @@
-"""Single-instance desktop/tray lifecycle. No daemon, D-Bus API or root access."""
+"""Single-instance desktop/tray lifecycle. No daemon, D-Bus API or root access.
+
+Closing the window keeps Lyra running in the background, so the equalizer
+stays active even without a system tray (for example on stock GNOME).
+Launching Lyra again reopens the window; ``--quit`` stops the running instance.
+"""
 
 import argparse
 import signal
@@ -29,7 +34,7 @@ class Controller(QObject):
         self._stopping = False
         self.tray_available = QSystemTrayIcon.isSystemTrayAvailable()
         self.app.setQuitOnLastWindowClosed(False)
-        self.window = EqualizerWindow(self.store, self.engine, self.tray_available)
+        self.window = EqualizerWindow(self.store, self.engine)
         self.window.setWindowIcon(app_icon())
         self.window.exit_requested.connect(self.stop)
         self.tray = QSystemTrayIcon(app_icon(), self)
@@ -53,7 +58,7 @@ class Controller(QObject):
         self.refresh_timer.start()
         self.engine.refresh()
         self.window.commit()
-        if not hidden or not self.tray_available:
+        if not hidden:
             self.show_window()
 
     def _activate(self, reason):
@@ -101,11 +106,51 @@ class Controller(QObject):
         self.app.quit()
 
 
+def send_request(socket_name, request, timeout):
+    """Pass a command to the running instance; False if none is listening."""
+    socket = QLocalSocket()
+    socket.connectToServer(socket_name)
+    if not socket.waitForConnected(timeout):
+        return False
+    socket.write(request)
+    socket.waitForBytesWritten(timeout)
+    socket.disconnectFromServer()
+    if socket.state() != QLocalSocket.LocalSocketState.UnconnectedState:
+        socket.waitForDisconnected(timeout)
+    return True
+
+
+def handle_request(connection, controller):
+    handled = False
+
+    def read():
+        nonlocal handled
+        if handled or not connection.canReadLine():
+            return
+        handled = True
+        request = bytes(connection.readLine()).strip()
+        connection.disconnectFromServer()
+        if request == b"quit":
+            controller.stop()
+        else:
+            controller.show_window()
+
+    connection.readyRead.connect(read)
+    connection.disconnected.connect(connection.deleteLater)
+    read()
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=f"{APP_NAME} — a standalone PipeWire equalizer"
     )
-    parser.add_argument("--tray", action="store_true", help="Start in the system tray")
+    parser.add_argument(
+        "--tray", "--background", dest="hidden", action="store_true",
+        help="Start in the background without opening the window",
+    )
+    parser.add_argument(
+        "--quit", action="store_true", help="Quit the running instance and restore audio",
+    )
     options = parser.parse_args()
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
@@ -114,10 +159,8 @@ def main():
     app.setWindowIcon(app_icon())
     runtime = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.RuntimeLocation))
     socket_name = str(runtime / "lyra-equalizer.socket")
-    existing = QLocalSocket()
-    existing.connectToServer(socket_name)
-    if existing.waitForConnected(200):
-        existing.disconnectFromServer()
+    request = b"quit\n" if options.quit else b"show\n"
+    if send_request(socket_name, request, 200) or options.quit:
         return
     # Serialize startup before removing a stale socket.
     instance_lock = QLockFile(str(runtime / "lyra-equalizer.lock"))
@@ -129,9 +172,7 @@ def main():
                 "Could not lock the application runtime directory.",
             )
             return
-        existing.connectToServer(socket_name)
-        existing.waitForConnected(1000)
-        existing.disconnectFromServer()
+        send_request(socket_name, request, 1000)
         return
     QLocalServer.removeServer(socket_name)
     server = QLocalServer(app)
@@ -139,16 +180,13 @@ def main():
     if not server.listen(socket_name):
         QMessageBox.critical(None, APP_NAME, server.errorString())
         return
-    controller = Controller(app, hidden=options.tray)
+    controller = Controller(app, hidden=options.hidden)
 
-    def reopen():
-        connection = server.nextPendingConnection()
-        if connection:
-            connection.disconnectFromServer()
-            connection.deleteLater()
-        controller.show_window()
+    def accept():
+        while server.hasPendingConnections():
+            handle_request(server.nextPendingConnection(), controller)
 
-    server.newConnection.connect(reopen)
+    server.newConnection.connect(accept)
     signal.signal(signal.SIGINT, lambda *_: controller.stop())
     signal.signal(signal.SIGTERM, lambda *_: controller.stop())
     signal_timer = QTimer(app)

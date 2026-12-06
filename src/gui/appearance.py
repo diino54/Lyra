@@ -1,4 +1,7 @@
-"""Vela's palette and control styling, shared by Lyra."""
+"""Lyra's palette and control styling.
+
+Derived from diino54/Vela, MIT licensed. See assets/VELA-LICENSE.txt.
+"""
 from pathlib import Path
 from PySide6.QtGui import QColor, QFont, QPalette
 
@@ -22,7 +25,6 @@ def apply_appearance(window):
     assets = Path(__file__).resolve().parent.parent / 'assets'
     stylesheet = QSS.replace('@CHEVRON@', (assets / 'chevron-down.svg').as_posix())
     window.setStyleSheet(stylesheet)
-    return '#aaaaaa'
 
 
 QSS = """
@@ -31,16 +33,12 @@ QSS = """
             QWidget#sidebar { background: transparent; border: none; }
             QWidget#settingsContent { background: transparent; }
             QLabel { background: transparent; }
-            QFrame#previewSettings { background: #181818; border: 1px solid #383838; border-radius: 8px; }
-            QPushButton#helpIcon { min-height: 0; padding: 0; border-radius: 14px; font-size: 15px; color: #dddddd; background: transparent; border: 1px solid #484848; }
             QLabel#panelTitle { color: #eeeeee; font-size: 15px; font-weight: 600; }
             QLabel#sectionTitle { color: #bdbdbd; font-size: 12px; font-weight: 600; }
             QFrame#sectionDivider { background: #2b2b2b; border: none; max-height: 1px; }
-            QLabel#status { color: #aaaaaa; font-size: 12px; }
             QPushButton { min-height: 30px; padding: 0 8px; border-radius: 7px;
                 background: #333333; border: 1px solid #373737; color: #d0d0d0; }
             QPushButton:pressed { background: #242424; border-color: #242424; }
-            QPushButton#helpIcon:pressed { background: #242424; border-color: #242424; }
             QFrame#customizationTabs { background: #131313; border: 1px solid #383838; border-radius: 6px; }
             QFrame#customizationTabs QPushButton#tab { border: none; border-radius: 4px;
                 background: transparent; color: #999999; padding: 0 4px; min-height: 30px; }
@@ -64,13 +62,13 @@ QSS = """
             QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: top right;
                 width: 28px; border: none; background: transparent; }
             QComboBox::down-arrow { image: url(@CHEVRON@); width: 12px; height: 8px; }
-            QFrame#fpsControl { background: #111111; border: 1px solid #2c2c2c; border-radius: 5px; }
-            QFrame#fpsControl:hover { background: #191919; }
-            QFrame#fpsControl QDoubleSpinBox, QFrame#fpsControl QLineEdit {
+            QFrame#numberControl { background: #111111; border: 1px solid #2c2c2c; border-radius: 5px; }
+            QFrame#numberControl:hover { background: #191919; }
+            QFrame#numberControl QDoubleSpinBox, QFrame#numberControl QLineEdit {
                 border: none; background: transparent; border-radius: 0; padding: 0; min-height: 0; }
-            QFrame#fpsControl QPushButton#fpsStep { min-height: 0; padding: 0; font-size: 16px;
+            QFrame#numberControl QPushButton#stepButton { min-height: 0; padding: 0; font-size: 16px;
                 background: transparent; border: none; border-radius: 0; outline: none; }
-            QFrame#fpsControl QFrame#fpsSeparator { background: #2c2c2c; border: none; }
+            QFrame#numberControl QFrame#stepSeparator { background: #2c2c2c; border: none; }
             QFrame#comboPopup { border: none; background: #1a1a1a; }
             QComboBox QAbstractItemView { background: #1a1a1a; color: #f5f5f5;
                 selection-background-color: #303030; selection-color: #ffffff;
@@ -88,10 +86,7 @@ QSS += """
     QFrame#centerPanel { background: #101010; border: 1px solid #303030; border-radius: 12px; }
     QLabel#connectionStatus { color: #aaaaaa; font-size: 12px; }
     QLabel#connectionStatus[state="active"] { color: #7946c4; }
-    QWidget#eqSurface { background: transparent; border: none; }
-    QFrame#toneRow { background: transparent; border: none; }
     QLabel#toneHint, QLabel#curveHint { color: #999999; font-size: 12px; }
-    QLabel#toneValue { color: #aaaaaa; font-size: 12px; }
     QLabel#toneName { color: #dddddd; font-size: 13px; }
     QScrollBar:horizontal { background: transparent; height: 8px; }
     QScrollBar::handle:horizontal { background: #444444; min-width: 24px; }

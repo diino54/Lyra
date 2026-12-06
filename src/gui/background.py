@@ -1,4 +1,4 @@
-"""Shared frosted-grid texture for the OpenGL preview and tool panels."""
+"""Shared frosted-grid texture for the side panels."""
 from functools import lru_cache
 import math
 

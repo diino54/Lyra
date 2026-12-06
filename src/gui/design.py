@@ -1,4 +1,4 @@
-"""Vela's shared desktop controls and surfaces, adapted for Lyra.
+"""Lyra's shared desktop controls and surfaces.
 
 Derived from diino54/Vela, Copyright (c) 2026 Szymon Łaszcz, MIT licensed.
 See assets/VELA-LICENSE.txt.
@@ -65,7 +65,7 @@ class NumberControl(QFrame):
     """Shared minus/value/plus control for every numeric setting."""
     def __init__(self, field):
         super().__init__()
-        self.setObjectName('fpsControl')
+        self.setObjectName('numberControl')
         self.edit_amount = 0.
         self.edit_motion = QVariantAnimation(self)
         self.edit_motion.setDuration(240)
@@ -81,7 +81,7 @@ class NumberControl(QFrame):
         self.up = QPushButton('+')
         for button, direction, action in ((self.down, 'Decrease', field.stepDown),
                                           (self.up, 'Increase', field.stepUp)):
-            button.setObjectName('fpsStep')
+            button.setObjectName('stepButton')
             button.setFocusPolicy(Qt.NoFocus)
             button.setAutoDefault(False)
             button.setFixedSize(36, 32)
@@ -90,7 +90,7 @@ class NumberControl(QFrame):
             button.clicked.connect(action)
         def separator():
             line = QFrame()
-            line.setObjectName('fpsSeparator')
+            line.setObjectName('stepSeparator')
             line.setFixedSize(1, 18)
             return line
         row.addWidget(self.down)

@@ -1,6 +1,7 @@
-"""Vela-style customization, equalizer preview and audio panels."""
+"""Customization, equalizer preview and audio output panels."""
 
 from PySide6.QtCore import QSettings, QTimer, Qt, Signal
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton,
     QSplitter, QVBoxLayout, QWidget,
@@ -19,10 +20,9 @@ from lyra_equalizer.store import bands
 class EqualizerWindow(BackgroundWidget):
     exit_requested = Signal()
 
-    def __init__(self, store, engine, tray_available=True):
+    def __init__(self, store, engine):
         super().__init__()
         self.store, self.engine = store, engine
-        self.tray_available = tray_available
         self._closing = False
         self._outputs = []
         self._save_error = ""
@@ -200,6 +200,14 @@ class EqualizerWindow(BackgroundWidget):
         self.reset_button.setToolTip("Reset all fifteen bands to 0 dB")
         self.reset_button.clicked.connect(self._reset_curve)
         curve_layout.addWidget(self.reset_button)
+        self.quit_button = QPushButton(f"Quit {APP_NAME}")
+        self.quit_button.setToolTip(
+            "Turn the equalizer off and restore the original output. "
+            "Closing the window keeps it running in the background."
+        )
+        self.quit_button.clicked.connect(self.exit_requested.emit)
+        curve_layout.addWidget(self.quit_button)
+        QShortcut(QKeySequence(QKeySequence.StandardKey.Quit), self, self.exit_requested.emit)
         right_column_layout.addWidget(curve_panel)
         splitter.addWidget(right_column)
         splitter.setSizes([268, 800, 268])
@@ -358,7 +366,7 @@ class EqualizerWindow(BackgroundWidget):
     def closeEvent(self, event):
         self.save_geometry()
         event.ignore()
-        if self.tray_available and not self._closing:
+        # Keep the equalizer running; quitting is explicit (button, Ctrl+Q,
+        # tray menu, the launcher's Quit action or --quit).
+        if not self._closing:
             self.hide()
-        else:
-            self.exit_requested.emit()

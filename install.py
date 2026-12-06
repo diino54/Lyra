@@ -129,6 +129,9 @@ def install(prefix):
                 + 'Exec="' + executable + '"\n'
                 + "Icon=lyra-equalizer\nTerminal=false\n"
                 "Categories=AudioVideo;Audio;Mixer;\nStartupWMClass=Lyra\n"
+                "Actions=quit;\n\n"
+                "[Desktop Action quit]\nName=Quit Lyra\n"
+                + 'Exec="' + executable + '" --quit\n'
             )
             atomic_write(desktop, desktop_text)
             atomic_write(icon, (root / "lyra_equalizer/assets/lyra-equalizer.svg").read_text(encoding="utf-8"))

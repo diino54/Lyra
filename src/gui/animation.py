@@ -1,7 +1,7 @@
 """Small paint-only transitions that leave button geometry and input unchanged."""
 from PySide6.QtCore import QEasingCurve, QEvent, QObject, QVariantAnimation, Qt
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import QWidget, QCheckBox
+from PySide6.QtWidgets import QWidget
 
 
 class _Highlight(QWidget):
@@ -20,12 +20,9 @@ class _Highlight(QWidget):
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(255, 255, 255, round(self.amount)))
         name = self.parentWidget().objectName()
-        radius = 3 if name in ('tab', 'fpsStep') else 7
-        inset = 5 if name == 'fpsStep' else 1
-        if isinstance(self.parentWidget(), QCheckBox):
-            painter.drawRoundedRect(0, (self.height() - 16) // 2, 16, 16, 3, 3)
-        else:
-            painter.drawRoundedRect(self.rect().adjusted(inset, inset, -inset, -inset), radius, radius)
+        radius = 3 if name in ('tab', 'stepButton') else 7
+        inset = 5 if name == 'stepButton' else 1
+        painter.drawRoundedRect(self.rect().adjusted(inset, inset, -inset, -inset), radius, radius)
 
 
 class ButtonMotion(QObject):
@@ -51,7 +48,7 @@ class ButtonMotion(QObject):
         self.overlay.update()
 
     def transition(self, pressed=False):
-        pressed_amount = 28 if self.button.objectName() == 'fpsStep' else 0
+        pressed_amount = 28 if self.button.objectName() == 'stepButton' else 0
         target = (pressed_amount if pressed else 12 if self.button.underMouse() else 0) if self.button.isEnabled() else 0
         self.animation.stop()
         self.animation.setStartValue(self.overlay.amount)
