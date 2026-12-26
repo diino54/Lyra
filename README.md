@@ -124,11 +124,6 @@ flowchart LR
 
 Lyra adds a [WirePlumber smart filter](https://pipewire.pages.freedesktop.org/wireplumber/policies/smart_filters.html) in front of your default playback device. Choosing a playback device in Lyra makes it the system default. Volume control stays with the device, and apps you send to another device are left alone. The equalizer, the crossfades between settings and the limiter are all built from PipeWire's own filters. When you quit, the filter disappears and apps play directly again.
 
-## About
-
-This whole app is 100% vibe-coded with AI. I have no damn clue what's going on
-in the code, but it runs, it looks good and it does its job for me 👍
-
 ## License
 
 Lyra is available under the [MIT License](LICENSE). Parts of its interface are derived from Vela, also [MIT licensed](src/assets/VELA-LICENSE.txt).
